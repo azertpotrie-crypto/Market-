@@ -4,7 +4,7 @@ import cors from "cors";
 import { authenticate, requireAuth } from "./middleware/auth";
 import { handleDemo } from "./routes/demo";
 import { handleOrder } from "./routes/order";
-import { handlePayPalOrder, verifyPayPalOrder } from "./routes/paypal";
+import { handlePayPalOrder, verifyPayPalOrder, diagnosePayPal } from "./routes/paypal";
 import { handleDonation } from "./routes/donation";
 import {
   getProductImages,
@@ -78,6 +78,7 @@ export function createServer() {
   app.post("/api/order", handleOrder);
 
   // ==================== PAYPAL ====================
+  app.get("/api/paypal/diagnose", diagnosePayPal); // Diagnose PayPal configuration
   app.post("/api/paypal/order", handlePayPalOrder); // Create PayPal order
   app.post("/api/paypal/verify", verifyPayPalOrder); // Verify PayPal order
 

@@ -98,82 +98,115 @@ export const handlePayPalOrder: RequestHandler = async (req, res) => {
     );
 
     console.log(`💳 Creating PayPal order: ${amount} ${currency}`);
+    console.log(`Mode: ${PAYPAL_MODE}`);
 
     // Check if credentials are configured
     if (!PAYPAL_CLIENT_ID) {
       console.error("❌ PAYPAL_CLIENT_ID not configured");
+      console.error("Environment variable VITE_PAYPAL_CLIENT_ID is missing");
       return res.status(500).json({
         success: false,
         error: "PayPal Client ID not configured on server",
-        details: "Add VITE_PAYPAL_CLIENT_ID to environment",
+        details: "Add VITE_PAYPAL_CLIENT_ID to .env file",
       });
     }
 
     if (!PAYPAL_CLIENT_SECRET) {
       console.error("❌ PAYPAL_CLIENT_SECRET not configured");
+      console.error("Environment variable PAYPAL_CLIENT_SECRET is missing");
       return res.status(500).json({
         success: false,
         error: "PayPal Client Secret not configured on server",
-        details: "Add PAYPAL_CLIENT_SECRET to environment",
+        details: "Add PAYPAL_CLIENT_SECRET to .env file",
       });
     }
 
+    console.log("✅ PayPal credentials found");
+
     // Get access token
+    console.log("🔑 Getting PayPal access token...");
     const accessToken = await getPayPalAccessToken();
     if (!accessToken) {
+      console.error("❌ Failed to get access token from PayPal");
       return res.status(500).json({
         success: false,
         error: "Failed to authenticate with PayPal",
-        hint: "Check PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in environment",
+        details: "Could not get access token. Check credentials and PayPal is accessible.",
       });
     }
 
+    console.log("✅ Access token obtained");
+
     // REAL API CALL to PayPal - Creates actual order
+    const orderPayload = {
+      intent: "CAPTURE",
+      purchase_units: [
+        {
+          amount: {
+            currency_code: currency,
+            value: amount.toFixed(2),
+          },
+          description: description || "E-Commerce Purchase",
+        },
+      ],
+    };
+
+    console.log("📤 Sending order to PayPal...");
+    console.log("Request URL:", `${PAYPAL_API_BASE}/checkout/orders`);
+    console.log("Request payload:", JSON.stringify(orderPayload, null, 2));
+
     const response = await fetch(`${PAYPAL_API_BASE}/checkout/orders`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({
-        intent: "CAPTURE",
-        purchase_units: [
-          {
-            amount: {
-              currency_code: currency,
-              value: amount.toFixed(2),
-            },
-            description: description || "E-Commerce Purchase",
-          },
-        ],
-      }),
+      body: JSON.stringify(orderPayload),
     });
 
-    const data = (await response.json()) as any;
+    console.log("📬 PayPal response status:", response.status, response.statusText);
+
+    // Try to parse response - handle both JSON and text errors
+    let data: any;
+    const contentType = response.headers.get("content-type");
+
+    if (contentType?.includes("application/json")) {
+      data = await response.json();
+    } else {
+      const text = await response.text();
+      console.error("❌ PayPal returned non-JSON response:", text);
+      return res.status(500).json({
+        success: false,
+        error: "PayPal API returned invalid response",
+        details: `Expected JSON but got ${contentType}: ${text.substring(0, 200)}`,
+      });
+    }
 
     if (!response.ok) {
-      console.error("❌ PayPal API error:", data);
+      console.error("❌ PayPal API error:", JSON.stringify(data, null, 2));
       return res.status(400).json({
         success: false,
         error: data.message || "Failed to create PayPal order",
-        details: data,
+        details: data.details || data,
       });
     }
 
     const paypalOrderId = data.id;
     console.log("✅ PayPal order created successfully!");
     console.log("PayPal Order ID:", paypalOrderId);
-    console.log("Full Response:", JSON.stringify(data, null, 2));
 
     // VERIFICATION: Ensure we have a real orderID from PayPal
     if (!paypalOrderId) {
       console.error("❌ CRITICAL: No orderID from PayPal!");
+      console.error("Full response:", JSON.stringify(data, null, 2));
       return res.status(500).json({
         success: false,
         error: "No orderID returned from PayPal",
+        details: data,
       });
     }
 
+    console.log("✅ Returning order to client");
     return res.json({
       success: true,
       paypalOrderId,
@@ -182,6 +215,7 @@ export const handlePayPalOrder: RequestHandler = async (req, res) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
+      console.error("❌ Validation error:", error.errors);
       return res.status(400).json({
         success: false,
         error: "Invalid order data",
@@ -190,9 +224,11 @@ export const handlePayPalOrder: RequestHandler = async (req, res) => {
     }
 
     console.error("❌ PayPal order error:", error);
+    console.error("Error stack:", (error as any)?.stack);
     return res.status(500).json({
       success: false,
       error: "Internal server error",
+      details: String(error),
     });
   }
 };
@@ -244,6 +280,48 @@ export async function capturePayPalOrder(
     return { success: false, error: String(error) };
   }
 }
+
+/**
+ * PayPal Configuration Diagnostic
+ * GET /api/paypal/diagnose - Check if PayPal is configured
+ */
+export const diagnosePayPal: RequestHandler = async (_req, res) => {
+  try {
+    console.log("🔍 Diagnosing PayPal configuration...");
+
+    const diagnosis = {
+      mode: PAYPAL_MODE,
+      clientIdConfigured: !!PAYPAL_CLIENT_ID,
+      clientIdLength: PAYPAL_CLIENT_ID?.length || 0,
+      clientSecretConfigured: !!PAYPAL_CLIENT_SECRET,
+      clientSecretLength: PAYPAL_CLIENT_SECRET?.length || 0,
+      apiBase: PAYPAL_API_BASE,
+      timestamp: new Date().toISOString(),
+    };
+
+    console.log("Diagnosis result:", diagnosis);
+
+    // Try to get access token to verify credentials
+    if (PAYPAL_CLIENT_ID && PAYPAL_CLIENT_SECRET) {
+      console.log("Attempting to get access token...");
+      const token = await getPayPalAccessToken();
+      diagnosis.tokenObtained = !!token;
+      if (token) {
+        console.log("✅ Successfully obtained access token!");
+      } else {
+        console.error("❌ Failed to obtain access token");
+      }
+    }
+
+    return res.json(diagnosis);
+  } catch (error) {
+    console.error("Error during diagnosis:", error);
+    return res.status(500).json({
+      error: "Diagnosis failed",
+      details: String(error),
+    });
+  }
+};
 
 /**
  * Verify PayPal order
