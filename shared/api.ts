@@ -1,51 +1,195 @@
 /**
- * Shared code between client and server
- * Useful to share types between client and server
- * and/or small pure JS functions that can be used on both client and server
+ * Shared types between client and server
+ * All API request/response types defined here
  */
 
-/**
- * Example response type for /api/demo
- */
+// ==================== DEMO ====================
 export interface DemoResponse {
   message: string;
 }
 
-/**
- * Product in order type
- */
-export interface OrderProduct {
-  name: string;
-  quantity: number;
-}
-
-/**
- * Order request type
- */
-export interface OrderRequest {
-  customerName: string;
-  customerPhone: string;
+// ==================== AUTHENTICATION ====================
+export interface RegisterRequest {
   email: string;
-  address: string;
-  products: OrderProduct[];
-  notes?: string;
+  password: string;
+  nom: string;
+  prenom: string;
+  telephone?: string;
+  ville?: string;
 }
 
-/**
- * Backward compatibility - Legacy order request with single product
- */
-export interface LegacyOrderRequest extends OrderRequest {
-  productName?: string;
-  quantity?: number;
-}
-
-/**
- * Order response type
- */
-export interface OrderResponse {
+export interface RegisterResponse {
   success: boolean;
-  message: string;
-  orderId?: string;
+  user?: {
+    id: string;
+    email: string;
+  };
   error?: string;
-  details?: Record<string, unknown>;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  success: boolean;
+  token?: string;
+  user?: {
+    id: string;
+    email: string;
+    nom: string;
+    prenom: string;
+  };
+  error?: string;
+}
+
+// ==================== PRODUCTS ====================
+export interface Product {
+  id: string;
+  name: string;
+  price: number;
+  category: string;
+  description?: string;
+  image?: string;
+  stock?: number;
+}
+
+export interface GetProductsResponse {
+  success: boolean;
+  data?: Product[];
+  error?: string;
+}
+
+export interface GetProductResponse {
+  success: boolean;
+  data?: Product;
+  error?: string;
+}
+
+// ==================== ORDERS ====================
+export interface OrderProduct {
+  productId: string;
+  productName: string;
+  quantity: number;
+  price: number;
+}
+
+export interface CreateOrderRequest {
+  items: OrderProduct[];
+  total: number;
+  city: string;
+  address: string;
+  paymentMethod: 'paypal' | 'cash';
+  paypalOrderId?: string;
+}
+
+export interface Order {
+  id: string;
+  userId?: string;
+  totalPrice: number;
+  city: string;
+  address: string;
+  paymentMethod: string;
+  paypalOrderId?: string;
+  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+  items?: OrderProduct[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateOrderResponse {
+  success: boolean;
+  orderId?: string;
+  order?: Order;
+  error?: string;
+}
+
+export interface GetOrderResponse {
+  success: boolean;
+  data?: Order;
+  error?: string;
+}
+
+export interface GetOrdersResponse {
+  success: boolean;
+  data?: Order[];
+  error?: string;
+}
+
+// ==================== PAYPAL ====================
+export interface CreatePayPalOrderRequest {
+  amount: number;
+  currency: string;
+  description: string;
+}
+
+export interface CreatePayPalOrderResponse {
+  success: boolean;
+  paypalOrderId?: string;
+  approvalUrl?: string;
+  error?: string;
+}
+
+export interface CapturePayPalOrderRequest {
+  paypalOrderId: string;
+}
+
+export interface CapturePayPalOrderResponse {
+  success: boolean;
+  transactionId?: string;
+  error?: string;
+}
+
+export interface VerifyPayPalOrderResponse {
+  success: boolean;
+  status?: string;
+  amount?: number;
+  currency?: string;
+  error?: string;
+}
+
+// ==================== USERS ====================
+export interface User {
+  id: string;
+  email: string;
+  nom: string;
+  prenom: string;
+  telephone?: string;
+  ville?: string;
+  role: 'normal' | 'scout' | 'admin';
+  createdAt?: string;
+}
+
+export interface UpdateUserRequest {
+  nom?: string;
+  prenom?: string;
+  telephone?: string;
+  ville?: string;
+}
+
+export interface UpdateUserResponse {
+  success: boolean;
+  user?: User;
+  error?: string;
+}
+
+// ==================== FAVORITES ====================
+export interface AddFavoriteRequest {
+  productId: string;
+}
+
+export interface RemoveFavoriteRequest {
+  productId: string;
+}
+
+export interface FavoriteResponse {
+  success: boolean;
+  error?: string;
+}
+
+export interface GetFavoritesResponse {
+  success: boolean;
+  data?: string[];
+  error?: string;
 }

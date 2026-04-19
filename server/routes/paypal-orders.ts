@@ -4,7 +4,6 @@
  */
 
 import { RequestHandler } from 'express';
-import fetch from 'node-fetch';
 
 const PAYPAL_CLIENT_ID = process.env.VITE_PAYPAL_CLIENT_ID || '';
 const PAYPAL_CLIENT_SECRET = process.env.PAYPAL_CLIENT_SECRET || '';
