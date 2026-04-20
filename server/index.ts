@@ -13,6 +13,7 @@ import {
   getProductVariants,
 } from "./routes/products";
 import { handleRegister, handleLogin, handleLogout } from "./routes/auth";
+import { getRegions, getVillesByRegion } from "./routes/regions";
 import { getAllProducts, getProductById } from "./routes/get-products";
 import { getCurrentUser, updateCurrentUser, getUserById } from "./routes/users";
 import { getFavorites, addFavorite, removeFavorite } from "./routes/favorites";
@@ -50,6 +51,10 @@ export function createServer() {
   app.post("/api/auth/register", handleRegister);
   app.post("/api/auth/login", handleLogin);
   app.post("/api/auth/logout", handleLogout);
+
+  // ==================== REGIONS & LOCATIONS ====================
+  app.get("/api/regions", getRegions); // Get all Moroccan regions
+  app.get("/api/regions/:regionId/villes", getVillesByRegion); // Get cities for a region
 
   // ==================== PRODUCTS ====================
   app.get("/api/products", getAllProducts); // Get all products (optionally filtered by category)

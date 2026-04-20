@@ -64,9 +64,7 @@ import PacksStarterPage from "./pages/products/PacksStarter";
 import Donation from "./pages/Donation";
 
 // Auth Pages
-import LoginAuth from "./pages/LoginAuth";
-import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
+import Auth from "./pages/Auth";
 
 // Generic Product Detail Page
 import ProductDetail from "./pages/ProductDetail";
@@ -150,9 +148,9 @@ const App = () => (
           <Route path="/products/packs-starter-001" element={<PacksStarterPage />} />
 
               {/* Auth Routes */}
-              <Route path="/login" element={<LoginAuth />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/login" element={<Auth />} />
+              <Route path="/register" element={<Auth />} />
 
               {/* Product Detail Route (Generic) */}
               <Route path="/product/:id" element={<ProductDetail />} />
