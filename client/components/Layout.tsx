@@ -64,7 +64,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </div>
             ) : (
               <Link
-                to="/login"
+                to="/auth"
                 className="hidden md:flex items-center gap-2 bg-white/20 hover:bg-white/30 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
               >
                 <User size={18} />
@@ -122,7 +122,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   </>
                 ) : (
                   <Link
-                    to="/login"
+                    to="/auth"
                     className="flex items-center gap-2 text-white hover:text-gray-200 font-semibold py-2"
                     onClick={() => setMobileMenuOpen(false)}
                   >
@@ -205,13 +205,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <h3 className="text-lg font-bold mb-4">👤 حسابي</h3>
               <div className="space-y-2 text-sm">
                 <Link
-                  to="/login"
+                  to="/auth"
                   className="block text-gray-400 hover:text-white transition-colors"
                 >
                   ❋ دخول
                 </Link>
                 <Link
-                  to="/register"
+                  to="/auth"
                   className="block text-gray-400 hover:text-white transition-colors"
                 >
                   ❋ إنشاء حساب
