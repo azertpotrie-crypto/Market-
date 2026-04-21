@@ -8,9 +8,13 @@ export interface UserProfile {
   nom?: string;
   prenom?: string;
   telephone?: string;
+  region?: string;
   ville?: string;
+  adresse?: string;
+  age?: number;
+  token?: string;
   scout_id?: string;
-  role?: "scout" | "normal";
+  role?: "user" | "admin" | "seller" | "scout" | "normal";
 }
 
 interface AuthContextType {
@@ -18,10 +22,12 @@ interface AuthContextType {
   userProfile: UserProfile | null;
   loading: boolean;
   isScout: boolean;
+  isAuthenticated: boolean;
+  login: (userData: UserProfile) => void;
+  logout: () => Promise<void>;
   signInWithOtp: (email: string) => Promise<{ error: Error | null }>;
   verifyOtp: (email: string, token: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, userData: Partial<UserProfile>) => Promise<{ error: Error | null }>;
-  signUpDirect: (email: string, password: string, userData: Partial<UserProfile>) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -167,34 +173,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signUpDirect = async (email: string, password: string, userData: Partial<UserProfile>) => {
-    try {
-      // ⚠️ WARNING: This method stores passwords directly without hashing.
-      // In production, use Supabase Auth instead or implement proper password hashing (bcrypt).
-      // Currently this bypasses Supabase Auth and stores to the users table directly.
-      const { error: profileError } = await supabase
-        .from("users")
-        .insert([
-          {
-            id: crypto.randomUUID(),
-            email,
-            password_hash: password, // SECURITY: This should be hashed with bcrypt in production
-            nom: userData.nom || "",
-            prenom: userData.prenom || "",
-            telephone: userData.telephone || null,
-            ville: userData.ville || null,
-            role: "normal",
-          },
-        ]);
-
-      if (profileError) {
-        return { error: profileError };
-      }
-
-      return { error: null };
-    } catch (error) {
-      return { error: error as Error };
-    }
+  // New login method for backend auth system
+  const login = (userData: UserProfile) => {
+    setUserProfile(userData);
+    // User object is handled by token storage in localStorage
   };
 
   const signIn = async (email: string, password: string) => {
@@ -231,16 +213,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const isScout = userProfile?.role === "scout";
+  const isAuthenticated = !!userProfile?.token || !!userProfile?.id;
+
+  // New logout method for backend auth system
+  const logout = async () => {
+    localStorage.removeItem("auth_token");
+    setUser(null);
+    setUserProfile(null);
+  };
 
   const value: AuthContextType = {
     user,
     userProfile,
     loading,
     isScout,
+    isAuthenticated,
+    login,
+    logout,
     signInWithOtp,
     verifyOtp,
     signUp,
-    signUpDirect,
     signIn,
     resetPassword,
     signOut,
